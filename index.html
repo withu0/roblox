@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Roblox Outfits Finder</title>
+<style>
+  :root{
+    --bg-1:#0f1724;
+    --bg-2:#111420;
+    --panel-1:#0b0c10;
+    --accent-1:#64b5f6;
+    --accent-2:#1976d2;
+    --muted:#9aa6b8;
+    --card-bg:rgba(22,26,33,0.55);
+    --card-border:rgba(100,181,246,0.12);
+    --glass:rgba(255,255,255,0.03);
+    --text:#e6eef8;
+    --mono:#dbeafe;
+    --success:#92f0b0;
+    --warn:#ffd166;
+    --danger:#ff9b9b;
+    --radius:12px;
+    --pad:18px;
+  }
+
+  /* Base / layout */
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Segoe UI, system-ui, -apple-system, "Helvetica Neue", Arial}
+  html,body{height:100%}
+  body{
+    min-height:100vh;padding:28px;background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(100,181,246,0.03), transparent 10%),
+      radial-gradient(900px 450px at 90% 90%, rgba(25,118,210,0.03), transparent 8%),
+      linear-gradient(140deg,var(--bg-1),var(--bg-2));
+    color:var(--text);-webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:1200px;margin:0 auto}
+
+  header{text-align:center;margin-bottom:22px}
+  h1{
+    font-size:2.2rem;margin-bottom:6px;
+    background:linear-gradient(90deg,var(--accent-1),var(--accent-2));
+    background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent; color:transparent;
+    letter-spacing: -0.4px;
+  }
+  .subtitle{color:var(--muted);font-size:1rem;margin-top:6px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap;align-items:center}
+  .tab{
+    padding:10px 16px;border-radius:999px;background:rgba(255,255,255,0.02);
+    color:var(--mono);cursor:pointer;border:1px solid transparent;
+    transition:all .18s cubic-bezier(.2,.8,.2,1);font-weight:600;font-size:.95rem;
+  }
+  .tab:hover{transform:translateY(-3px);background:rgba(255,255,255,0.03)}
+  .tab.active{
+    background:linear-gradient(190deg,var(--accent-1),var(--accent-2));
+    color:#04142a;box-shadow:0 6px 18px rgba(25,118,210,0.12);
+  }
+
+  /* Card (glass) */
+  .card{
+    background:var(--card-bg);border-radius:var(--radius);
+    padding:var(--pad);margin-bottom:18px;
+    border:1px solid var(--card-border);
+    box-shadow: 0 6px 30px rgba(7,10,15,0.45), inset 0 1px 0 rgba(255,255,255,0.02);
+    backdrop-filter: blur(6px);
+  }
+
+  label{display:block;color:var(--accent-1);font-weight:700;margin-bottom:8px;font-size:.95rem}
+
+  input[type="text"],textarea,input[type="number"],select{
+    width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(30,35,45,0.8);
+    background:linear-gradient(180deg, rgba(12,14,18,0.6), rgba(10,12,14,0.45));
+    color:var(--text);font-size:15px;outline:none;transition:box-shadow .15s,transform .12s;
+  }
+  input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
+    box-shadow:0 6px 18px rgba(25,118,210,0.08);transform:translateY(-1px)
+  }
+  textarea{min-height:100px;resize:vertical}
+
+  .row{display:flex;gap:12px}
+  .col{flex:1;min-width:0}
+
+  /* Buttons */
+  button{
+    display:inline-flex;align-items:center;gap:8px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    color:#fff;border:0;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700;
+    transition:transform .16s,box-shadow .16s,opacity .12s;
+    box-shadow:0 6px 18px rgba(25,118,210,0.12)
+  }
+  button:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(25,118,210,0.16)}
+  button:active{transform:translateY(-1px)}
+  button:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+  /* Logs */
+  .logs{background:linear-gradient(180deg, rgba(6,8,10,0.35), rgba(8,10,12,0.22));
+    height:200px;overflow:auto;padding:12px;border-radius:8px;font-family:monospace;font-size:13px;color:var(--mono);
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  /* custom scrollbar */
+  .logs::-webkit-scrollbar{height:10px;width:10px}
+  .logs::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#2b3b4a,#1b2a38);border-radius:999px}
+  .logs::-webkit-scrollbar-track{background:transparent}
+
+  /* Grid + cards */
+  .results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:18px}
+  .avatar-card{
+    background:linear-gradient(180deg, rgba(8,10,12,0.45), rgba(10,12,14,0.32));
+    border-radius:12px;overflow:hidden;text-align:center;transition:transform .22s,box-shadow .22s;
+    border:1px solid var(--card-border);padding-bottom:8px;backdrop-filter: blur(4px);
+  }
+  .avatar-card:hover{transform:translateY(-8px);box-shadow:0 18px 40px rgba(3,8,20,0.55)}
+  .avatar-image{width:100%;height:180px;object-fit:cover;background:var(--panel-1);display:block}
+  .avatar-info{padding:10px 12px}
+  .avatar-info > div:first-child{font-weight:700;margin-bottom:6px}
+
+  /* Stats / misc */
+  .stat-row{display:flex;gap:10px;margin-top:16px}
+  .stat{background:linear-gradient(180deg, rgba(10,12,14,0.36), rgba(8,10,12,0.26));padding:12px;border-radius:10px;flex:1;text-align:center;border:1px solid rgba(255,255,255,0.02)}
+  .small{font-size:.85rem;color:var(--muted)}
+  .hint{color:var(--muted);font-size:.9rem;margin-top:6px}
+  .cancel-btn{background:linear-gradient(135deg,#ff6b6b,#c62828)}
+  .pagination-info{display:flex;justify-content:space-between;align-items:center;margin-top:15px;padding:10px;background:rgba(255,255,255,0.02);border-radius:10px}
+
+  .outfit-type{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(100,181,246,0.12);color:var(--accent-1);font-size:.76rem}
+  .editable-badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(76,175,80,0.12);color:#7bc56b;font-size:.76rem;margin-left:8px}
+
+  .filter-checkbox,.filter-toggle{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .filter-checkbox input,.filter-toggle input{width:auto}
+
+  /* Utility */
+  .hidden{display:none}
+
+  /* Responsive */
+  @media (max-width:880px){
+    .results-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    header{padding:0 12px}
+  }
+  @media (max-width:520px){
+    .tabs{gap:6px}
+    h1{font-size:1.6rem}
+    .card{padding:14px}
+    .avatar-image{height:150px}
+  }
+</style>
+  </head>
+  <body>
+    <div class="container">
+        <header role="banner" aria-labelledby="appTitle">
+            <h1 id="appTitle">Roblox Outfits Finder</h1>
+            <p class="subtitle">Analyze large pools of outfits and pick the ones that best match your themes</p>
+        </header>
+
+        <!-- Tabs -->
+        <nav class="tabs" role="tablist" aria-label="Modes">
+            <div class="tab active" role="tab" aria-selected="true" tabindex="0" data-tab="training">Training Data</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="groups">Group Members</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="search">Users Search</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="friends">Friends List</div>
+            <div class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="outfits">Users Outfits</div>
+        </nav>
+
+        <!-- TRAINING -->
+        <section class="card" id="training-tab" role="region" aria-labelledby="trainingTitle">
+            <h3 id="trainingTitle">Training Data</h3>
+
+            <div class="field" style="margin-top:12px">
+                <label for="themeName">Theme Name</label>
+                <input id="themeName" type="text" placeholder="e.g. Emo, Anime, Squid Game" />
+            </div>
+
+            <div class="field" style="margin-top:12px">
+                <label for="themeDescription">Theme Description</label>
+                <textarea id="themeDescription" placeholder="Describe the theme in as much detail as possible. Explain what makes avatars in this theme different from others."></textarea>
+            </div>
+
+            <div class="field" style="margin-top:12px">
+                <label for="trainingUserIds">User IDs (comma separated)</label>
+                <textarea id="trainingUserIds" placeholder="123456, 789012, 345678"></textarea>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px">
+                <button id="fetchTrainingBtn" type="button">Fetch Training Avatars</button>
+                <button id="clearTrainingBtn" class="btn-secondary" style="background:#6b7b95" type="button">Clear</button>
+            </div>
+        </section>
+
+        <!-- GROUPS -->
+        <section class="card hidden" id="groups-tab" role="region" aria-labelledby="groupsTitle">
+            <h3 id="groupsTitle">Group Members</h3>
+
+            <div style="margin-top:8px">
+                <label for="communityIds">Community IDs (comma separated)</label>
+                <input id="communityIds" type="text" placeholder="123456, 789012, 345678" />
+            </div>
+
+            <div class="row" style="margin-top:12px">
+                <div class="col">
+                    <label for="groupUsersToFetch">Number of users to fetch (0 = all)</label>
+                    <input id="groupUsersToFetch" type="number" value="0" min="0" step="1" inputmode="numeric" />
+                </div>
+                <div class="col">
+                    <label for="groupSortOrder">Sort order</label>
+                    <select id="groupSortOrder">
+                        <option value="Asc">Oldest first</option>
+                        <option value="Desc" selected>Newest first</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-toggle">
+                <input type="checkbox" id="groupFilterToggle" checked />
+                <label for="groupFilterToggle">Enable avatar filtering</label>
+            </div>
+
+            <div style="margin-top:12px">
+                <button id="fetchGroupsBtn" type="button">Analyze Group Outfits</button>
+            </div>
+        </section>
+
+        <!-- SEARCH -->
+        <section class="card hidden" id="search-tab" role="region" aria-labelledby="searchTitle">
+            <h3 id="searchTitle">User Search</h3>
+
+            <div style="margin-top:8px">
+                <label for="searchKeyword">Search Keyword</label>
+                <input id="searchKeyword" type="text" placeholder="Enter username or keyword" />
+            </div>
+
+            <div style="margin-top:12px">
+                <label for="searchUsersToFetch">Number of users to fetch (0 = all)</label>
+                <input id="searchUsersToFetch" type="number" value="0" min="0" step="1" inputmode="numeric" />
+            </div>
+
+            <div class="filter-toggle">
+                <input type="checkbox" id="searchFilterToggle" checked />
+                <label for="searchFilterToggle">Enable avatar filtering</label>
+            </div>
+
+            <div style="margin-top:12px">
+                <button id="fetchSearchBtn" type="button">Search & Analyze Users</button>
+            </div>
+        </section>
+
+        <!-- FRIENDS -->
+        <section class="card hidden" id="friends-tab" role="region" aria-labelledby="friendsTitle">
+            <h3 id="friendsTitle">Friends List</h3>
+
+            <div style="margin-top:8px">
+                <label for="friendsUserIds">User IDs (comma separated)</label>
+                <input id="friendsUserIds" type="text" placeholder="123456, 789012" />
+            </div>
+
+            <div style="margin-top:12px">
+                <label for="friendsUsersToFetch">Number of friends to fetch per user (0 = all)</label>
+                <input id="friendsUsersToFetch" type="number" value="0" min="0" step="1" inputmode="numeric" />
+            </div>
+
+            <div style="margin-top:12px">
+                <label for="friendsSort">Sort order</label>
+                <select id="friendsSort">
+                    <option value="0" selected>Default (API order)</option>
+                    <option value="1">Username A-Z</option>
+                    <option value="2">Username Z-A</option>
+                </select>
+            </div>
+
+            <div class="filter-toggle">
+                <input type="checkbox" id="friendsFilterToggle" checked />
+                <label for="friendsFilterToggle">Enable avatar filtering</label>
+            </div>
+
+            <div style="margin-top:12px">
+                <button id="fetchFriendsBtn" type="button">Analyze Friends Outfits</button>
+            </div>
+        </section>
+
+        <!-- OUTFITS -->
+        <section class="card hidden" id="outfits-tab" role="region" aria-labelledby="outfitsTitle">
+            <h3 id="outfitsTitle">User Outfits</h3>
+
+            <div style="margin-top:8px">
+                <label for="outfitsUserIds">User IDs (comma separated)</label>
+                <input id="outfitsUserIds" type="text" placeholder="123456, 789012" />
+            </div>
+
+            <div class="row" style="margin-top:12px">
+                <div class="col">
+                    <label for="outfitsPerPage">Number of outfits to fetch per user (0 = all)</label>
+                    <input id="outfitsPerPage" type="number" value="0" min="0" step="1" inputmode="numeric" />
+                </div>
+            </div>
+
+            <div class="filter-checkbox">
+                <input type="checkbox" id="editableOnly" checked />
+                <label for="editableOnly">Fetch only editable outfits</label>
+            </div>
+
+            <div class="filter-toggle">
+                <input type="checkbox" id="outfitsFilterToggle" checked />
+                <label for="outfitsFilterToggle">Enable avatar filtering</label>
+            </div>
+
+            <div style="margin-top:12px">
+                <button id="fetchOutfitsBtn" type="button">Fetch User Outfits</button>
+            </div>
+        </section>
+
+        <!-- Progress / Log / Results -->
+        <section class="card hidden" id="progress-card" role="region" aria-labelledby="progressTitle">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <h3 id="progressTitle">Analysis Progress</h3>
+                <div class="small" id="progressPercent" aria-live="polite">0%</div>
+            </div>
+
+            <div class="stat-row" aria-hidden="false">
+                <div class="stat"><div class="small">Total Users</div><div id="statTotal" style="font-weight:800;font-size:1.1rem">0</div></div>
+                <div class="stat"><div class="small">Avatars Fetched</div><div id="statFetched" style="font-weight:800;font-size:1.1rem">0</div></div>
+                <div class="stat"><div class="small">Failed</div><div id="statFailed" style="font-weight:800;font-size:1.1rem">0</div></div>
+                <div class="stat"><div class="small">Pages Fetched</div><div id="statPages" style="font-weight:800;font-size:1.1rem">0</div></div>
+                <div class="stat"><div class="small">Training Samples</div><div id="statTraining" style="font-weight:800;font-size:1.1rem">0</div></div>
+                <div class="stat"><div class="small">Filtered Out</div><div id="statFiltered" style="font-weight:800;font-size:1.1rem">0</div></div>
+            </div>
+
+            <div style="margin-top:12px">
+                <h4>Activity Log</h4>
+                <div id="logContainer" class="logs" role="log" aria-live="polite" aria-atomic="false"></div>
+            </div>
+
+            <div class="pagination-info">
+                <div class="small" id="paginationStatus">Ready to start fetching</div>
+                <button id="cancelBtn" class="cancel-btn" type="button">Cancel Operation</button>
+            </div>
+        </section>
+
+        <section class="card hidden" id="results-card" role="region" aria-labelledby="resultsTitle">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <h3 id="resultsTitle">Analysis Results</h3>
+                <div class="small" id="resultsCount">0 avatars</div>
+            </div>
+            <div id="resultsGrid" class="results-grid" aria-live="polite"></div>
+        </section>
+    </div>
+    <script>
+      // Configuration
+      const PROXY_PREFIX = 'https://corsproxy.io/?';
+      const PER_REQUEST_LIMIT = 100;
+
+      // Unwanted asset IDs to filter out
+      const UNWANTED_ASSET_IDS = [63690008, 144076358, 62724852, 144076436];
+
+      // Desired asset type IDs for filtering
+      const DESIRED_ASSET_TYPE_IDS = [8,41,42,43,44,45,46,47,64,65,66,67,68,69,70,71,72];
+
+      // Global state
+      let allUsers = [];
+      let fetchedCount = 0;
+      let failedCount = 0;
+      let pageCount = 0;
+      let trainingSamples = 0;
+      let filteredCount = 0;
+      let currentMode = '';
+      let isFetching = false;
+      let currentCursor = null;
+
+      document.addEventListener('DOMContentLoaded', () => {
+        // Tabs
+        const tabElems = document.querySelectorAll('.tab');
+        tabElems.forEach(t => t.addEventListener('click', () => {
+          tabElems.forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          const tab = t.dataset.tab;
+          document.querySelectorAll('[id$="-tab"]').forEach(el => el.classList.add('hidden'));
+          document.getElementById(`${tab}-tab`).classList.remove('hidden');
+          hideProgressResults();
+        }));
+
+        // Elements
+        const fetchTrainingBtn = document.getElementById('fetchTrainingBtn');
+        const clearTrainingBtn = document.getElementById('clearTrainingBtn');
+        const fetchGroupsBtn = document.getElementById('fetchGroupsBtn');
+        const fetchSearchBtn = document.getElementById('fetchSearchBtn');
+        const fetchFriendsBtn = document.getElementById('fetchFriendsBtn');
+        const fetchOutfitsBtn = document.getElementById('fetchOutfitsBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        const themeNameInput = document.getElementById('themeName');
+        const themeDescriptionInput = document.getElementById('themeDescription');
+        const trainingUserIdsInput = document.getElementById('trainingUserIds');
+
+        const communityIdsInput = document.getElementById('communityIds');
+        const groupUsersToFetchInput = document.getElementById('groupUsersToFetch');
+        const groupSortOrderInput = document.getElementById('groupSortOrder');
+        const groupFilterToggle = document.getElementById('groupFilterToggle');
+
+        const searchKeywordInput = document.getElementById('searchKeyword');
+        const searchUsersToFetchInput = document.getElementById('searchUsersToFetch');
+        const searchFilterToggle = document.getElementById('searchFilterToggle');
+
+        const friendsUserIdsInput = document.getElementById('friendsUserIds');
+        const friendsUsersToFetchInput = document.getElementById('friendsUsersToFetch');
+        const friendsSortInput = document.getElementById('friendsSort');
+        const friendsFilterToggle = document.getElementById('friendsFilterToggle');
+
+        const outfitsUserIdsInput = document.getElementById('outfitsUserIds');
+        const outfitsPerPageInput = document.getElementById('outfitsPerPage');
+        const editableOnlyInput = document.getElementById('editableOnly');
+        const outfitsFilterToggle = document.getElementById('outfitsFilterToggle');
+
+        // Progress & results
+        const progressCard = document.getElementById('progress-card');
+        const resultsCard = document.getElementById('results-card');
+        const logContainer = document.getElementById('logContainer');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const resultsCount = document.getElementById('resultsCount');
+        const paginationStatus = document.getElementById('paginationStatus');
+        const stats = {
+          total: document.getElementById('statTotal'),
+          fetched: document.getElementById('statFetched'),
+          failed: document.getElementById('statFailed'),
+          pages: document.getElementById('statPages'),
+          training: document.getElementById('statTraining'),
+          filtered: document.getElementById('statFiltered'),
+          percent: document.getElementById('progressPercent')
+        };
+
+        // Helpers
+        function showProgressResults() { progressCard.classList.remove('hidden'); resultsCard.classList.remove('hidden'); }
+        function hideProgressResults() { progressCard.classList.add('hidden'); resultsCard.classList.add('hidden'); }
+
+        function addLog(msg, type='') {
+          const el = document.createElement('div');
+          el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+          el.style.marginBottom = '6px';
+          if (type==='error') el.style.color = '#ff9b9b';
+          else if (type==='success') el.style.color = '#9bffb8';
+          else if (type==='warning') el.style.color = '#ffd166';
+          logContainer.appendChild(el);
+          logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function resetStats() {
+          allUsers = [];
+          fetchedCount = failedCount = pageCount = trainingSamples = filteredCount = 0;
+          currentCursor = null;
+          updateStats();
+          resultsGrid.innerHTML = '';
+          logContainer.innerHTML = '';
+          paginationStatus.textContent = 'Ready to start fetching';
+        }
+
+        function updateStats() {
+          stats.total.textContent = allUsers.length;
+          stats.fetched.textContent = fetchedCount;
+          stats.failed.textContent = failedCount;
+          stats.pages.textContent = pageCount;
+          stats.training.textContent = trainingSamples;
+          stats.filtered.textContent = filteredCount;
+          const total = allUsers.length || 1;
+          const pct = Math.round((fetchedCount / total) * 100);
+          stats.percent.textContent = `${pct}%`;
+        }
+
+        function displayAvatarCard(user, imageUrl) {
+          const card = document.createElement('div');
+          card.className = 'avatar-card';
+          card.innerHTML = `
+            <img class="avatar-image" src="${imageUrl}" alt="${user.username || user.userId}" />
+            <div class="avatar-info">
+              <div style="font-weight:700">${escapeHtml(user.username || ('User_' + user.userId))}</div>
+              <div class="small">ID: ${escapeHtml(String(user.userId))}</div>
+            </div>
+          `;
+          resultsGrid.appendChild(card);
+        }
+
+        function displayOutfitCard(outfit, imageUrl) {
+          const card = document.createElement('div');
+          card.className = 'avatar-card';
+          card.innerHTML = `
+            <img class="avatar-image" src="${imageUrl}" alt="${escapeHtml(outfit.name || '')}" />
+            <div class="avatar-info">
+              <div style="font-weight:700">${escapeHtml(outfit.name || 'Untitled')}</div>
+              <div class="small">ID: ${escapeHtml(String(outfit.id))}</div>
+              <div class="outfit-type">${escapeHtml(outfit.outfitType || 'Unknown')}</div>
+              ${outfit.isEditable ? '<div class="editable-badge">Editable</div>' : ''}
+            </div>
+          `;
+          resultsGrid.appendChild(card);
+        }
+
+        function escapeHtml(s) {
+          return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        function parseIdList(raw) {
+          if (!raw) return [];
+          return raw.split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d+$/.test(s));
+        }
+
+        // Fetch user avatar details
+        async function fetchUserAvatarDetails(userId) {
+          const url = `https://avatar.roblox.com/v1/users/${userId}/avatar`;
+          try {
+            const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+          } catch (err) {
+            addLog(`fetchUserAvatarDetails error for user ${userId}: ${err.message}`, 'error');
+            return null;
+          }
+        }
+
+        // Check if avatar passes the filters
+        function checkAvatarFilters(avatarDetails) {
+          if (!avatarDetails || !avatarDetails.assets) return false;
+          const unwantedCount = avatarDetails.assets.filter(asset => UNWANTED_ASSET_IDS.includes(asset.id)).length;
+          if (unwantedCount >= 2) return false;
+          const desiredCount = avatarDetails.assets.filter(asset => DESIRED_ASSET_TYPE_IDS.includes(asset.assetType.id)).length;
+          return desiredCount >= 3;
+        }
+
+        // ROBLOX API helpers
+        async function fetchUserAvatarsBatch(userIds) {
+          if (!userIds || userIds.length === 0) return {};
+          const url = `https://thumbnails.roblox.com/v1/users/avatar?userIds=${userIds.join(',')}&size=720x720&format=Png&isCircular=false`;
+          try {
+            const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const map = {};
+            if (Array.isArray(data.data)) {
+              data.data.forEach(item => { if (item.imageUrl) map[String(item.targetId)] = item.imageUrl; });
+            }
+            return map;
+          } catch (err) {
+            addLog(`fetchUserAvatarsBatch error: ${err.message}`, 'error');
+            return {};
+          }
+        }
+
+        // Fetch user outfits page (itemsPerPage controls API page size)
+        async function fetchUserOutfitsPage(userId, itemsPerPage = PER_REQUEST_LIMIT, cursor = null, editableOnly = false) {
+          let url = `https://avatar.roblox.com/v2/avatar/users/${userId}/outfits?itemsPerPage=${itemsPerPage}`;
+          if (cursor) url += `&paginationToken=${encodeURIComponent(cursor)}`;
+          if (editableOnly) url += `&isEditable=true`;
+          try {
+            const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            return { outfits: data.data || [], nextCursor: data.nextPageCursor || null };
+          } catch (err) {
+            addLog(`fetchUserOutfitsPage error for user ${userId}: ${err.message}`, 'error');
+            return { outfits: [], nextCursor: null };
+          }
+        }
+
+        // Fetch all outfits for a user, but stop when maxOutfits reached (0 = all)
+        async function fetchAllUserOutfits(userId, maxOutfits = 0, editableOnly = false) {
+          const allOutfits = [];
+          let cursor = null;
+          let pageNum = 1;
+          const apiPageSize = PER_REQUEST_LIMIT; // request large pages from API, then slice locally if needed
+
+          while (true) {
+            if (!isFetching) break;
+            addLog(`Fetching outfits page ${pageNum} for user ${userId}...`);
+            const page = await fetchUserOutfitsPage(userId, apiPageSize, cursor, editableOnly);
+
+            let pageOutfits = page.outfits || [];
+            // client-side fallback filtering (if needed)
+            if (editableOnly) {
+              pageOutfits = pageOutfits.filter(o => o.isEditable === true);
+            }
+
+            if (maxOutfits > 0) {
+              const remaining = maxOutfits - allOutfits.length;
+              if (remaining <= 0) break;
+              if (pageOutfits.length > remaining) {
+                allOutfits.push(...pageOutfits.slice(0, remaining));
+                pageCount++;
+                updateStats();
+                break; // reached limit for this user
+              } else {
+                allOutfits.push(...pageOutfits);
+              }
+            } else {
+              allOutfits.push(...pageOutfits);
+            }
+
+            cursor = page.nextCursor;
+            pageCount++;
+            updateStats();
+
+            if (!cursor) break;
+            pageNum++;
+            // small delay to avoid hammering the API
+            await new Promise(r => setTimeout(r, 500));
+          }
+
+          return allOutfits;
+        }
+
+        // Fetch thumbnails for outfits
+        async function fetchOutfitThumbnailsBatch(outfitIds) {
+          if (!outfitIds || outfitIds.length === 0) return {};
+          const url = `https://thumbnails.roblox.com/v1/users/outfits?userOutfitIds=${outfitIds.join(',')}&size=420x420&format=Png&isCircular=false`;
+          try {
+            const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const map = {};
+            if (Array.isArray(data.data)) {
+              data.data.forEach(item => { if (item.imageUrl) map[String(item.targetId)] = item.imageUrl; });
+            }
+            return map;
+          } catch (err) {
+            addLog(`fetchOutfitThumbnailsBatch error: ${err.message}`, 'error');
+            return {};
+          }
+        }
+
+        // Resolve user IDs to usernames
+        async function resolveUserIdsBatchAll(userIds) {
+          const CHUNK = 100;
+          const map = {};
+          for (let i = 0; i < userIds.length; i += CHUNK) {
+            const chunk = userIds.slice(i, i + CHUNK).map(id => Number(id));
+            try {
+              const url = 'https://users.roblox.com/v1/users';
+              const res = await fetch(PROXY_PREFIX + encodeURIComponent(url), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userIds: chunk })
+              });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              if (data.data && Array.isArray(data.data)) {
+                data.data.forEach(u => { map[String(u.id)] = { username: u.name, displayName: u.displayName }; });
+              }
+            } catch (err) {
+              addLog(`resolveUserIdsBatch error (chunk start ${i}): ${err.message}`, 'error');
+            }
+            if (i + CHUNK < userIds.length) await new Promise(r => setTimeout(r, 400));
+          }
+          return map;
+        }
+
+        // Fetch basic group info (to get member counts)
+        async function fetchGroupInfo(groupId) {
+          const url = `https://groups.roblox.com/v1/groups/${groupId}`;
+          try {
+            const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+          } catch (err) {
+            addLog(`fetchGroupInfo error for group ${groupId}: ${err.message}`, 'warning');
+            return null;
+          }
+        }
+
+        // Allocation helper: distribute `totalToFetch` across groups proportionally with caps
+        function allocateAcrossGroups(groupsInfo, totalToFetch) {
+          const n = groupsInfo.length;
+          if (n === 0) return [];
+          const totalMembers = groupsInfo.reduce((s,g) => s + (g.memberCount || 0), 0);
+          if (!totalMembers) {
+            const base = Math.floor(totalToFetch / n);
+            let rem = totalToFetch - base * n;
+            return groupsInfo.map(g => ({ id: g.id, alloc: Math.max(0, base + (rem-- > 0 ? 1 : 0)) }));
+          }
+          const raw = groupsInfo.map(g => (totalToFetch * (g.memberCount || 0)) / totalMembers);
+          const alloc = raw.map(v => Math.floor(v));
+          let allocated = alloc.reduce((s,a) => s + a, 0);
+          const fractions = raw.map((v,i) => ({ idx:i, frac: v - Math.floor(v) })).sort((a,b) => b.frac - a.frac);
+          let rem = totalToFetch - allocated;
+          for (let k = 0; k < fractions.length && rem > 0; k++) { alloc[fractions[k].idx]++; rem--; }
+          let leftover = 0;
+          for (let i = 0; i < groupsInfo.length; i++) {
+            const cap = groupsInfo[i].memberCount || 0;
+            if (alloc[i] > cap) { leftover += (alloc[i] - cap); alloc[i] = cap; }
+          }
+          while (leftover > 0) {
+            let distributed = false;
+            for (let i = 0; i < groupsInfo.length && leftover > 0; i++) {
+              const cap = groupsInfo[i].memberCount || 0;
+              const spare = cap - alloc[i];
+              if (spare > 0) {
+                const give = Math.min(spare, leftover);
+                alloc[i] += give;
+                leftover -= give;
+                distributed = true;
+              }
+            }
+            if (!distributed) break;
+          }
+          return groupsInfo.map((g,i) => ({ id: g.id, alloc: alloc[i] }));
+        }
+
+        // CORE: fetch avatars for allUsers with optional filtering
+        async function fetchAvatarsForUsers(enableFiltering = false) {
+          if (!allUsers || allUsers.length === 0) { addLog('No users to process', 'error'); return; }
+          showProgressResults();
+          updateStats();
+          resultsGrid.innerHTML = '';
+          let usersToProcess = [...allUsers];
+
+          // Apply avatar filtering if enabled
+          if (enableFiltering) {
+            addLog('Applying avatar filters...');
+            const filteredUsers = [];
+            for (let i = 0; i < usersToProcess.length; i++) {
+              if (!isFetching) break;
+              const user = usersToProcess[i];
+              addLog(`Checking avatar details for user ${user.userId}...`);
+              const avatarDetails = await fetchUserAvatarDetails(user.userId);
+              const passesFilter = checkAvatarFilters(avatarDetails);
+              if (passesFilter) {
+                filteredUsers.push(user);
+                addLog(`User ${user.userId} passed the avatar filters`, 'success');
+              } else {
+                filteredCount++;
+                addLog(`User ${user.userId} was filtered out`, 'warning');
+              }
+              updateStats();
+              await new Promise(r => setTimeout(r, 200));
+            }
+            usersToProcess = filteredUsers;
+            addLog(`Filtering complete. ${filteredUsers.length} users passed the filters out of ${allUsers.length}`);
+          }
+
+          // Process the filtered users
+          for (let i = 0; i < usersToProcess.length; i += PER_REQUEST_LIMIT) {
+            if (!isFetching) break;
+            const batch = usersToProcess.slice(i, i + PER_REQUEST_LIMIT);
+            addLog(`Processing batch ${Math.floor(i / PER_REQUEST_LIMIT) + 1} (${batch.length} users)`);
+            const ids = batch.map(u => u.userId);
+            const avatarMap = await fetchUserAvatarsBatch(ids);
+            for (let j = 0; j < batch.length; j++) {
+              const u = batch[j];
+              const img = avatarMap[String(u.userId)];
+              if (img) {
+                fetchedCount++;
+                if (currentMode === 'training') trainingSamples++;
+                displayAvatarCard(u, img);
+                addLog(`Fetched avatar for ID ${u.userId}`, 'success');
+              } else {
+                failedCount++;
+                addLog(`No avatar for ID ${u.userId}`, 'error');
+              }
+              updateStats();
+            }
+            if (i + PER_REQUEST_LIMIT < usersToProcess.length) await new Promise(r => setTimeout(r, 800));
+          }
+
+          addLog(`Done. Mode: ${currentMode}. Fetched ${fetchedCount}, failed ${failedCount}, filtered ${filteredCount}`, 'success');
+          isFetching = false;
+          paginationStatus.textContent = 'Operation completed';
+        }
+
+        // CORE: fetch outfits for users with optional filtering
+        async function fetchOutfitsForUsers(enableFiltering = false) {
+          if (!allUsers || allUsers.length === 0) { addLog('No users to process', 'error'); return; }
+          showProgressResults();
+          updateStats();
+          resultsGrid.innerHTML = '';
+
+          const maxOutfitsPerUser = parseInt(outfitsPerPageInput.value) || 0; // 0 = all
+          const editableOnly = editableOnlyInput.checked;
+          let usersToProcess = [...allUsers];
+
+          // Apply avatar filtering if enabled
+          if (enableFiltering) {
+            addLog('Applying avatar filters...');
+            const filteredUsers = [];
+            for (let i = 0; i < usersToProcess.length; i++) {
+              if (!isFetching) break;
+              const user = usersToProcess[i];
+              addLog(`Checking avatar details for user ${user.userId}...`);
+              const avatarDetails = await fetchUserAvatarDetails(user.userId);
+              const passesFilter = checkAvatarFilters(avatarDetails);
+              if (passesFilter) {
+                filteredUsers.push(user);
+                addLog(`User ${user.userId} passed the avatar filters`, 'success');
+              } else {
+                filteredCount++;
+                addLog(`User ${user.userId} was filtered out`, 'warning');
+              }
+              updateStats();
+              await new Promise(r => setTimeout(r, 200));
+            }
+            usersToProcess = filteredUsers;
+            addLog(`Filtering complete. ${filteredUsers.length} users passed the filters out of ${allUsers.length}`);
+          }
+
+          // Collect all outfits from all users (respecting max per user)
+          const allOutfits = [];
+          for (let i = 0; i < usersToProcess.length; i++) {
+            if (!isFetching) break;
+            const user = usersToProcess[i];
+            addLog(`Fetching outfits for user ${user.userId}...`);
+            // fetchAllUserOutfits now accepts maxOutfits (0 = all)
+            const outfits = await fetchAllUserOutfits(user.userId, maxOutfitsPerUser, editableOnly);
+            outfits.forEach(outfit => {
+              outfit.username = user.username;
+              allOutfits.push(outfit);
+            });
+            addLog(`Found ${outfits.length} outfits for user ${user.userId}`);
+            updateStats();
+          }
+
+          // Fetch thumbnails for all outfits in batches
+          const outfitIds = allOutfits.map(o => o.id);
+          for (let i = 0; i < outfitIds.length; i += PER_REQUEST_LIMIT) {
+            if (!isFetching) break;
+            const batch = outfitIds.slice(i, i + PER_REQUEST_LIMIT);
+            addLog(`Fetching thumbnails for batch ${Math.floor(i / PER_REQUEST_LIMIT) + 1} (${batch.length} outfits)`);
+            const thumbnailMap = await fetchOutfitThumbnailsBatch(batch);
+            for (let j = 0; j < batch.length; j++) {
+              const outfitId = batch[j];
+              const outfit = allOutfits.find(o => o.id === outfitId);
+              const img = thumbnailMap[String(outfitId)];
+              if (img && outfit) {
+                fetchedCount++;
+                displayOutfitCard(outfit, img);
+                addLog(`Fetched thumbnail for outfit ${outfit.name} (ID: ${outfitId})`, 'success');
+              } else {
+                failedCount++;
+                addLog(`No thumbnail for outfit ID ${outfitId}`, 'error');
+              }
+              updateStats();
+            }
+            if (i + PER_REQUEST_LIMIT < outfitIds.length) await new Promise(r => setTimeout(r, 800));
+          }
+
+          addLog(`Done. Fetched ${fetchedCount} outfit thumbnails, failed ${failedCount}, filtered ${filteredCount}`, 'success');
+          isFetching = false;
+          paginationStatus.textContent = 'Operation completed';
+        }
+
+        // BUTTON HANDLERS --------------------------------------------------
+
+        // Training: use ONLY provided IDs (no filtering)
+        fetchTrainingBtn.addEventListener('click', async () => {
+          if (isFetching) return;
+          isFetching = true;
+
+          const raw = trainingUserIdsInput.value.trim();
+          const theme = themeNameInput.value.trim();
+          const themeDesc = themeDescriptionInput.value.trim();
+          if (!raw) { addLog('Please provide at least one user ID in the Training IDs field.', 'error'); isFetching = false; return; }
+          if (!theme) { addLog('Please provide a theme name.', 'error'); isFetching = false; return; }
+          if (!themeDesc) { addLog('Please provide a theme description (helps training).', 'error'); isFetching = false; return; }
+
+          resetStats();
+          currentMode = 'training';
+          showProgressResults();
+
+          const ids = parseIdList(raw);
+          if (ids.length === 0) { addLog('No valid numeric user IDs found in input.', 'error'); isFetching = false; return; }
+
+          addLog(`Resolving ${ids.length} IDs to usernames...`);
+          const userMap = await resolveUserIdsBatchAll(ids);
+
+          allUsers = ids.map(id => ({
+            userId: id,
+            username: (userMap[id] && userMap[id].username) ? userMap[id].username : `User_${id}`,
+            displayName: (userMap[id] && userMap[id].displayName) ? userMap[id].displayName : ''
+          }));
+
+          updateStats();
+          await fetchAvatarsForUsers(false); // No filtering for training data
+
+          resultsCount.textContent = `${fetchedCount} avatars`;
+          addLog(`Training fetch finished. Theme: ${theme}`, 'success');
+        });
+
+        clearTrainingBtn.addEventListener('click', () => {
+          trainingUserIdsInput.value = '';
+          themeNameInput.value = '';
+          themeDescriptionInput.value = '';
+          resetStats();
+          hideProgressResults();
+          addLog('Training inputs cleared', 'success');
+        });
+
+        // Groups
+        fetchGroupsBtn.addEventListener('click', async () => {
+          if (isFetching) return;
+          isFetching = true;
+
+          const raw = communityIdsInput.value.trim();
+          const toFetch = parseInt(groupUsersToFetchInput.value) || 0;
+          const sortOrder = groupSortOrderInput.value || 'Desc';
+          const enableFiltering = groupFilterToggle.checked;
+          const groups = raw.split(/[\s,]+/).map(s => s.trim()).filter(s => s);
+          if (groups.length === 0) { addLog('Please enter at least one Group ID', 'error'); isFetching = false; return; }
+
+          resetStats();
+          currentMode = 'groups';
+          showProgressResults();
+
+          try {
+            if (toFetch === 0 || groups.length === 1) {
+              for (const g of groups) {
+                if (!isFetching) break;
+                addLog(`Fetching members for group ${g}...`);
+                const remaining = toFetch > 0 ? Math.max(0, toFetch - allUsers.length) : 0;
+                const members = await fetchGroupMembersAll(g, remaining || 0, sortOrder);
+                const simplified = members.map(m => ({ userId: String(m.userId), username: m.username || `User_${m.userId}` }));
+                allUsers.push(...simplified);
+                addLog(`Fetched ${members.length} from group ${g}`);
+                updateStats();
+                if (toFetch > 0 && allUsers.length >= toFetch) break;
+              }
+            } else {
+              addLog('Fetching group sizes to compute allocation...');
+              const infos = await Promise.all(groups.map(async (g) => {
+                const info = await fetchGroupInfo(g);
+                return { id: g, memberCount: (info && typeof info.memberCount === 'number') ? info.memberCount : null };
+              }));
+              const allocs = allocateAcrossGroups(infos, toFetch);
+              addLog(`Allocation result: ${allocs.map(a => `${a.id}:${a.alloc}`).join(', ')}`);
+              for (const a of allocs) {
+                if (!isFetching) break;
+                const gid = a.id;
+                const alloc = a.alloc || 0;
+                if (alloc <= 0) continue;
+                addLog(`Fetching up to ${alloc} members from group ${gid}...`);
+                const members = await fetchGroupMembersAll(gid, alloc, sortOrder);
+                const simplified = members.map(m => ({ userId: String(m.userId), username: m.username || `User_${m.userId}` }));
+                allUsers.push(...simplified);
+                addLog(`Fetched ${members.length} from group ${gid}`);
+                updateStats();
+              }
+            }
+
+            if (toFetch > 0 && allUsers.length > toFetch) allUsers = allUsers.slice(0, toFetch);
+            updateStats();
+            await fetchAvatarsForUsers(enableFiltering);
+            resultsCount.textContent = `${fetchedCount} avatars`;
+          } catch (err) {
+            addLog('Group fetch error: ' + err.message, 'error');
+            isFetching = false;
+          }
+        });
+
+        // Search
+        fetchSearchBtn.addEventListener('click', async () => {
+          if (isFetching) return;
+          isFetching = true;
+
+          const keyword = searchKeywordInput.value.trim();
+          const toFetch = parseInt(searchUsersToFetchInput.value) || 0;
+          const enableFiltering = searchFilterToggle.checked;
+          if (!keyword) { addLog('Please enter a search keyword', 'error'); isFetching = false; return; }
+
+          resetStats();
+          currentMode = 'search';
+          showProgressResults();
+
+          try {
+            addLog(`Searching users for "${keyword}"...`);
+            const users = await fetchSearchUsersAll(keyword, toFetch);
+            allUsers = users.map(u => ({ userId: String(u.userId || u.id), username: u.username || u.name || `User_${u.id}` }));
+            updateStats();
+            await fetchAvatarsForUsers(enableFiltering);
+            resultsCount.textContent = `${fetchedCount} avatars`;
+          } catch (err) {
+            addLog('Search fetch error: ' + err.message, 'error');
+            isFetching = false;
+          }
+        });
+
+        // Friends
+        fetchFriendsBtn.addEventListener('click', async () => {
+          if (isFetching) return;
+          isFetching = true;
+
+          const raw = friendsUserIdsInput.value.trim();
+          const toFetchPerUser = parseInt(friendsUsersToFetchInput.value) || 0;
+          const sortOrder = parseInt(friendsSortInput.value) || 0;
+          const enableFiltering = friendsFilterToggle.checked;
+          const ids = raw.split(/[\s,]+/).map(s => s.trim()).filter(s => /^\d+$/.test(s));
+          if (ids.length === 0) { addLog('Please enter at least one numeric user ID for friends fetch', 'error'); isFetching = false; return; }
+
+          resetStats();
+          currentMode = 'friends';
+          showProgressResults();
+
+          try {
+            for (const uid of ids) {
+              if (!isFetching) break;
+              addLog(`Fetching friends for user ${uid} with sort order ${sortOrder}...`);
+              const friends = await fetchAllUserFriends(uid, toFetchPerUser, sortOrder);
+              const simplified = friends.map(f => ({ userId: String(f.userId), username: f.username || `User_${f.userId}` }));
+              allUsers.push(...simplified);
+              addLog(`Fetched ${friends.length} friends for ${uid}`);
+              updateStats();
+            }
+
+            if (sortOrder === 1) { allUsers.sort((a,b) => a.username.localeCompare(b.username)); addLog("Applied client-side A-Z sorting"); }
+            else if (sortOrder === 2) { allUsers.sort((a,b) => b.username.localeCompare(a.username)); addLog("Applied client-side Z-A sorting"); }
+
+            allUsers = dedupeById(allUsers);
+            updateStats();
+            await fetchAvatarsForUsers(enableFiltering);
+            resultsCount.textContent = `${fetchedCount} avatars`;
+          } catch (err) {
+            addLog('Friends fetch error: ' + err.message, 'error');
+            isFetching = false;
+          }
+        });
+
+        // Outfits - Fetch outfits for users
+        fetchOutfitsBtn.addEventListener('click', async () => {
+          if (isFetching) return;
+          isFetching = true;
+
+          const raw = outfitsUserIdsInput.value.trim();
+          const ids = parseIdList(raw);
+          const enableFiltering = outfitsFilterToggle.checked;
+          if (ids.length === 0) { addLog('Please enter at least one numeric user ID', 'error'); isFetching = false; return; }
+
+          resetStats();
+          currentMode = 'outfits';
+          showProgressResults();
+
+          try {
+            addLog(`Resolving ${ids.length} user IDs to usernames...`);
+            const userMap = await resolveUserIdsBatchAll(ids);
+
+            allUsers = ids.map(id => ({
+              userId: id,
+              username: (userMap[id] && userMap[id].username) ? userMap[id].username : `User_${id}`,
+              displayName: (userMap[id] && userMap[id].displayName) ? userMap[id].displayName : ''
+            }));
+
+            updateStats();
+            await fetchOutfitsForUsers(enableFiltering);
+            resultsCount.textContent = `${fetchedCount} outfits`;
+          } catch (err) {
+            addLog('Outfits fetch error: ' + err.message, 'error');
+            isFetching = false;
+          }
+        });
+
+        // Cancel button handler
+        cancelBtn.addEventListener('click', () => {
+          isFetching = false;
+          addLog('Operation cancelled by user', 'error');
+          paginationStatus.textContent = 'Operation cancelled';
+        });
+
+        // Utility: dedupe
+        function dedupeById(arr) {
+          const seen = new Set();
+          return arr.filter(x => {
+            if (seen.has(x.userId)) return false;
+            seen.add(x.userId);
+            return true;
+          });
+        }
+
+        // Pagination helpers for Groups, Search, Friends
+        async function fetchCommunityUsersPage(groupId, limit=100, cursor=null, sortOrder='Desc') {
+          let url = `https://groups.roblox.com/v1/groups/${groupId}/users?limit=${limit}&sortOrder=${sortOrder}`;
+          if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+          const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const users = [];
+          if (data.data && Array.isArray(data.data)) {
+            data.data.forEach(item => users.push({ userId: String(item.user.userId), username: item.user.username, displayName: item.user.displayName }));
+          }
+          return { users, nextCursor: data.nextPageCursor || null };
+        }
+
+        async function fetchGroupMembersAll(groupId, maxUsers=0, sortOrder='Desc') {
+          const out = [];
+          let cursor = null;
+          while (true) {
+            if (!isFetching) break;
+            addLog(`Fetching group page (cursor=${cursor || 'start'}) for ${groupId}...`);
+            pageCount++;
+            try {
+              const page = await fetchCommunityUsersPage(groupId, PER_REQUEST_LIMIT, cursor, sortOrder);
+              out.push(...page.users);
+              cursor = page.nextCursor;
+              updateStats();
+              paginationStatus.textContent = `Fetched ${out.length} users so far...`;
+              if (!cursor) break;
+              if (maxUsers > 0 && out.length >= maxUsers) break;
+              await new Promise(r => setTimeout(r, 600));
+            } catch (err) {
+              addLog(`Error fetching group page: ${err.message}`, 'error');
+              break;
+            }
+          }
+          return (maxUsers > 0) ? out.slice(0, maxUsers) : out;
+        }
+
+        // Fixed search function with proper pagination
+        async function fetchSearchUsersPage(keyword, limit=100, cursor=null) {
+          let url = `https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(keyword)}&limit=${limit}`;
+          if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+          const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const users = [];
+          if (data.data && Array.isArray(data.data)) {
+            data.data.forEach(item => users.push({ userId: String(item.id), username: item.name, displayName: item.displayName }));
+          }
+          return { users, nextCursor: data.nextPageCursor || null };
+        }
+
+        async function fetchSearchUsersAll(keyword, maxUsers=0) {
+          const out = [];
+          let cursor = null;
+          let pageNum = 1;
+          while (true) {
+            if (!isFetching) break;
+            addLog(`Searching page ${pageNum} (cursor=${cursor || 'start'}) for "${keyword}"...`);
+            pageCount++;
+            try {
+              const page = await fetchSearchUsersPage(keyword, PER_REQUEST_LIMIT, cursor);
+              out.push(...page.users);
+              cursor = page.nextCursor;
+              updateStats();
+              paginationStatus.textContent = `Fetched ${out.length} users so far...`;
+              if (!cursor) break;
+              if (maxUsers > 0 && out.length >= maxUsers) break;
+              pageNum++;
+              await new Promise(r => setTimeout(r, 600));
+            } catch (err) {
+              addLog(`Error fetching search page: ${err.message}`, 'error');
+              break;
+            }
+          }
+          return (maxUsers > 0) ? out.slice(0, maxUsers) : out;
+        }
+
+        // Fixed friends function with proper pagination and sorting
+        async function fetchUserFriendsPage(userId, limit=100, cursor=null, sortOrder=0) {
+          let url = `https://friends.roblox.com/v1/users/${userId}/friends?limit=${limit}&userSort=${sortOrder}`;
+          if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+          const res = await fetch(PROXY_PREFIX + encodeURIComponent(url));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const friends = [];
+          if (data.data && Array.isArray(data.data)) {
+            data.data.forEach(item => friends.push({ userId: String(item.id), username: item.name, displayName: item.displayName }));
+          }
+          return { friends, nextCursor: data.nextPageCursor || null };
+        }
+
+        async function fetchAllUserFriends(userId, maxFriends=0, sortOrder=0) {
+          const out = [];
+          let cursor = null;
+          let pageNum = 1;
+          while (true) {
+            if (!isFetching) break;
+            addLog(`Fetching friends page ${pageNum} (cursor=${cursor || 'start'}) for ${userId} with sort order ${sortOrder}...`);
+            pageCount++;
+            try {
+              const page = await fetchUserFriendsPage(userId, PER_REQUEST_LIMIT, cursor, sortOrder);
+              out.push(...page.friends);
+              cursor = page.nextCursor;
+              updateStats();
+              paginationStatus.textContent = `Fetched ${out.length} friends so far...`;
+              if (!cursor) break;
+              if (maxFriends > 0 && out.length >= maxFriends) break;
+              pageNum++;
+              await new Promise(r => setTimeout(r, 600));
+            } catch (err) {
+              addLog(`Error fetching friends page: ${err.message}`, 'error');
+              break;
+            }
+          }
+          return (maxFriends > 0) ? out.slice(0, maxFriends) : out;
+        }
+
+        // initial UI state
+        hideProgressResults();
+        document.getElementById('training-tab').classList.remove('hidden');
+      });
+    </script>
+  </body>
+</html>
